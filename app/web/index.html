@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>微信公众号下载器 5.1</title>
+<script>
+(function () {
+  try {
+    var t = localStorage.getItem("wxdl_theme");
+    document.documentElement.dataset.theme = (t === "light" || t === "dark") ? t : "dark";
+  } catch (e) { document.documentElement.dataset.theme = "dark"; }
+})();
+</script>
+<link rel="stylesheet" href="style.css?v=5112">
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">微</div>
+      <div class="brand-txt">
+        <b>公众号下载器</b>
+        <span>v5.1 · 免密钥版</span>
+      </div>
+    </div>
+
+    <div class="nav-label">下载工具</div>
+    <nav class="nav">
+      <a class="nav-item active" data-tab="download" data-title="文章下载"><i>⬇</i><span>文章下载</span></a>
+      <a class="nav-item" data-tab="album" data-title="合集下载"><i>📚</i><span>合集下载</span></a>
+      <a class="nav-item" data-tab="library" data-title="我的文章库"><i>🗂</i><span>我的文章库</span></a>
+    </nav>
+
+    <div class="nav-label">配置</div>
+    <nav class="nav nav-second">
+      <a class="nav-item" data-tab="settings" data-title="设置"><i>⚙</i><span>设置</span></a>
+    </nav>
+
+    <div class="side-foot">
+      <button class="side-open" id="btnOpenDir"><span>📁</span> 打开下载目录</button>
+      <div class="side-badge"><span class="spark">✦</span> 无需密钥 · 即开即用</div>
+      <div class="ver">v5.1.12 · <b>AI科技男发布</b></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="top-title">
+        <h1 id="pageTitle">文章下载</h1>
+        <span class="top-sub" id="pageSub">粘贴链接，批量保存为 HTML / Word / PDF</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn ghost" id="btnGetKey">📖 导入微信记录</button>
+        <button class="btn ghost icon" id="btnTheme" title="切换白天 / 夜间模式">☀</button>
+        <button class="btn primary" id="btnHelp">如何使用</button>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress"><div class="bar" id="progBar"></div></div>
+        <span id="progText">就绪</span>
+        <button class="mini" id="btnPause" disabled>暂停</button>
+        <button class="mini danger" id="btnStop" disabled>停止</button>
+      </div>
+    </header>
+
+    <section class="content">
+      <!-- 文章下载 -->
+      <div class="panel active" id="tab-download">
+        <div class="card hero">
+          <div class="hero-glow"></div>
+          <div class="hero-head">
+            <div class="hero-icon">⬇</div>
+            <div>
+              <h2>下载公众号文章</h2>
+              <p>支持单篇、批量文章链接；每行一个，自动去重</p>
+            </div>
+          </div>
+          <textarea id="urlInput" spellcheck="false" placeholder="https://mp.weixin.qq.com/s?__biz=...&#10;https://mp.weixin.qq.com/s?__biz=..."></textarea>
+          <div class="hero-foot">
+            <span class="chip-count" id="linkCount">0 条链接</span>
+            <div class="row gap">
+              <button class="btn ghost sm" id="btnClearUrl">清空</button>
+              <button class="btn primary lg" id="btnStartDl">开始下载</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-h"><h2><i class="ci">🎨</i>导出格式</h2><span class="hint">可多选，默认 HTML</span></div>
+            <div class="chips" id="fmtChips">
+              <label class="chip"><input type="checkbox" data-fmt="HTML"><span>HTML</span></label>
+              <label class="chip"><input type="checkbox" data-fmt="MD"><span>Markdown</span></label>
+              <label class="chip"><input type="checkbox" data-fmt="DOCX"><span>Word</span></label>
+              <label class="chip"><input type="checkbox" data-fmt="PDF"><span>PDF</span></label>
+              <label class="chip"><input type="checkbox" data-fmt="TXT"><span>TXT</span></label>
+              <label class="chip"><input type="checkbox" data-fmt="MHTML"><span>MHTML</span></label>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-h"><h2><i class="ci">📁</i>保存位置</h2><span class="hint">可随时修改</span></div>
+            <div class="row">
+              <input id="outDir" class="input grow" readonly placeholder="默认下载目录">
+              <button class="btn ghost" id="btnPickDir">选择</button>
+            </div>
+            <div class="tip-line">图片、封面等附件会按公众号自动分文件夹保存。</div>
+          </div>
+        </div>
+
+        <div class="quick-strip">
+          <span class="quick-label">没有链接？</span>
+          <button class="quick" id="btnQuickHist">📖 从微信浏览记录挑文章</button>
+          <button class="quick" id="btnQuickAlbum">📚 解析一个合集</button>
+        </div>
+      </div>
+
+      <!-- 合集 -->
+      <div class="panel" id="tab-album">
+        <div class="card">
+          <div class="card-h"><h2><i class="ci">📚</i>合集 / 专栏下载</h2><span class="hint">无需密钥，粘贴链接即可解析</span></div>
+          <div class="row">
+            <input id="albumUrl" class="input grow" placeholder="粘贴合集链接（含 album_id 或 cur_album_id）">
+            <button class="btn primary" id="btnAlbumParse">解析合集</button>
+          </div>
+          <div class="row wrap">
+            <span class="hint" id="albumHint"></span>
+            <button class="btn ghost sm" id="btnAlbumDlAll" style="display:none">下载全部</button>
+          </div>
+        </div>
+        <div class="card grow">
+          <div class="card-h"><h2>合集文章 <span class="count" id="albumCount">0</span></h2>
+            <button class="btn primary sm" id="btnAlbumDlSel">下载选中</button></div>
+          <div class="tablewrap"><table class="tbl" id="albumTable"><thead><tr>
+            <th style="width:38px"></th><th>标题</th><th style="width:150px">发布时间</th><th style="width:70px">状态</th>
+          </tr></thead><tbody></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- 文章库 -->
+      <div class="panel" id="tab-library">
+        <div class="card">
+          <div class="card-h"><h2><i class="ci">🗂</i>我的文章库</h2><span class="hint">下载过的文章都记录在这里</span></div>
+          <div class="row wrap">
+            <input id="libKeyword" class="input" placeholder="标题关键词" style="max-width:260px">
+            <label class="check"><input type="checkbox" id="libUnfinished"><span>仅未下载</span></label>
+            <button class="btn primary" id="btnLibQuery">查询</button>
+            <button class="btn ghost" id="btnLibExport">导出表格</button>
+            <span class="hint" id="libCount"></span>
+          </div>
+        </div>
+        <div class="card grow">
+          <div class="tablewrap"><table class="tbl" id="libTable"><thead><tr>
+            <th style="width:38px"></th><th>标题</th><th style="width:130px">公众号</th>
+            <th style="width:150px">发布时间</th><th style="width:70px">状态</th>
+          </tr></thead><tbody></tbody></table></div>
+          <div class="row"><button class="btn primary sm" id="btnLibDl">下载选中</button></div>
+        </div>
+      </div>
+
+      <!-- 设置 -->
+      <div class="panel" id="tab-settings">
+        <div class="card">
+          <div class="card-h"><h2><i class="ci">⚡</i>下载参数</h2><span class="hint">一般保持默认即可</span></div>
+          <div class="grid4">
+            <div><label class="lbl">并发线程</label><input id="setThreads" class="input" type="number" min="1" max="8"></div>
+            <div><label class="lbl">间隔（秒）</label><input id="setInterval" class="input" type="number" step="0.5" min="0"></div>
+            <div><label class="lbl">失败重试</label><input id="setRetry" class="input" type="number" min="0" max="5"></div>
+            <div><label class="lbl">文件命名模板</label><input id="setName" class="input" placeholder="{date}-{title}"></div>
+          </div>
+          <div class="row"><label class="lbl" style="margin:0 4px 0 0">下载目录</label>
+            <input id="setDir" class="input grow" readonly></div>
+          <div class="row wrap">
+            <label class="check"><input type="checkbox" id="setGroup"><span>按公众号分文件夹</span></label>
+            <label class="check"><input type="checkbox" id="setSkip"><span>跳过已下载</span></label>
+            <label class="check"><input type="checkbox" id="setImages"><span>下载图片</span></label>
+            <label class="check"><input type="checkbox" id="setCover"><span>下载封面</span></label>
+            <label class="check"><input type="checkbox" id="setComments"><span>下载评论</span></label>
+            <label class="check"><input type="checkbox" id="setAudio"><span>下载音频</span></label>
+            <label class="check"><input type="checkbox" id="setVideo"><span>下载视频</span></label>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2><i class="ci">🌙</i>外观主题</h2></div>
+          <div class="row wrap">
+            <label class="chip"><input type="radio" name="theme" value="dark"><span>夜间模式</span></label>
+            <label class="chip"><input type="radio" name="theme" value="light"><span>白天模式</span></label>
+            <span class="hint">也可以点右上角的太阳 / 月亮图标快速切换</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><h2><i class="ci">🔌</i>进阶 · MCP 服务</h2><span class="hint">供 AI 客户端调用</span></div>
+          <label class="check"><input type="checkbox" id="setMcp"><span>启动 MCP 服务（4545）</span></label>
+          <div class="tip-line">开启后本机开放 <code>http://127.0.0.1:4545/mcp</code>，AI 客户端可调用「单篇 / 合集 / 微信记录」下载。只在界面里点的话不用开。</div>
+          <div class="row"><button class="btn primary" id="btnSaveCfg">保存设置</button>
+            <span class="hint" id="saveHint"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="logs">
+      <div class="logs-h">
+        <span>◈ 运行日志</span>
+        <div class="row gap">
+          <button class="btn ghost sm" id="btnCopyLog" title="复制全部日志">复制</button>
+          <button class="btn ghost sm" id="btnClearLog">清空</button>
+          <button class="btn ghost sm" id="btnToggleLog">收起</button>
+        </div>
+      </div>
+      <div class="logbody" id="logBody"></div>
+    </footer>
+  </main>
+</div>
+
+<div class="modal" id="modalHelp">
+  <div class="modal-box">
+    <div class="modal-head"><div class="modal-icon">✦</div><div><h3>怎么用</h3><p>三种方式，都不需要微信密钥</p></div></div>
+    <ol class="steps">
+      <li><b>直接粘贴链接下载</b>：把一篇或多篇公众号文章链接粘进输入框，每行一个，选好格式点「开始下载」。</li>
+      <li><b>从微信记录导入</b>：读取本机微信浏览记录，列出你打开过的文章，勾选即下，<b>不需要凭证</b>。</li>
+      <li><b>合集下载</b>：粘贴合集链接直接解析全部文章，同样<b>不需要凭证</b>。</li>
+    </ol>
+    <div class="notice">提示：下载内容仅供个人学习与资料归档，请在 24 小时内删除。</div>
+    <div class="row" style="margin:14px 0">
+      <button class="btn primary" id="btnGoHist2">打开「从微信记录导入」</button>
+      <button class="btn" id="btnGoAlbum">去「合集下载」</button>
+    </div>
+    <div class="row end">
+      <span class="copy grow" style="text-align:left">© 2026 AI科技男发布 · 仅供学习交流</span>
+      <button class="btn primary" id="btnHelpClose">明白了</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modalHist">
+  <div class="modal-box wide">
+    <div class="modal-head"><div class="modal-icon">📖</div><div><h3>从微信记录导入</h3><p>读取本机微信内置浏览器的访问记录，不需要密钥</p></div></div>
+    <div class="histbar">
+      <input id="histKw" class="input grow" placeholder="按标题或链接筛选（留空为全部）">
+      <button class="btn sm" id="btnHistReload">重新扫描</button>
+      <button class="btn ghost sm" id="btnHistAll">全选</button>
+      <button class="btn ghost sm" id="btnHistNone">全不选</button>
+    </div>
+    <div class="hint" id="histTip">读取微信内置浏览器的本地访问记录，不需要密钥、不额外联网</div>
+    <div class="histlist" id="histList"><div class="hist-empty">正在读取…</div></div>
+    <div class="row end" style="margin-top:12px">
+      <button class="btn ghost sm" id="btnHistDelSel" title="把勾选的记录从微信本地记录里真正删掉">删除选中记录</button>
+      <button class="btn ghost sm" id="btnHistClearAll" title="清空当前列表并真正删除这些记录">清空记录（真删除）</button>
+      <span class="copy grow" style="text-align:left">© 2026 AI科技男发布 · 仅供学习交流</span>
+      <button class="btn ghost" id="btnHistClose">关闭</button>
+      <button class="btn primary" id="btnHistDl">下载选中</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js?v=5112"></script>
+</body>
+</html>
